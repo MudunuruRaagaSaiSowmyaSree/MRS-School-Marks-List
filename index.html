@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MRS School Marks List</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6fa;
+padding:30px;
+}
+
+.container{
+width:1100px;
+margin:auto;
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+h1{
+text-align:center;
+}
+
+input{
+padding:8px;
+margin:4px;
+}
+
+button{
+padding:8px 12px;
+margin:5px;
+border:none;
+background:#007bff;
+color:white;
+border-radius:5px;
+cursor:pointer;
+}
+
+button:hover{
+background:#0056b3;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+th,td{
+border:1px solid #ccc;
+padding:8px;
+text-align:center;
+}
+
+th{
+background:#007bff;
+color:white;
+}
+
+.nameLink{
+color:blue;
+cursor:pointer;
+text-decoration:underline;
+}
+
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>MRS School Marks List</h1>
+
+<h3>Add Student</h3>
+
+<input id="roll" placeholder="Roll No">
+<input id="name" placeholder="Student Name">
+<input id="parent" placeholder="Parent Name">
+<input id="phone" placeholder="Phone">
+
+<br>
+
+<input id="m1" placeholder="Math">
+<input id="m2" placeholder="Science">
+<input id="m3" placeholder="English">
+<input id="m4" placeholder="Social">
+<input id="m5" placeholder="Computer">
+
+<br>
+
+<button onclick="addStudent()">Add Student</button>
+
+<input id="search" placeholder="Search Student" onkeyup="searchStudent()">
+
+<br>
+
+<button onclick="sortHigh()">Marks High → Low</button>
+<button onclick="sortLow()">Marks Low → High</button>
+<button onclick="sortRoll()">Sort by Roll No</button>
+<button onclick="downloadPDF()">Download PDF</button>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Roll</th>
+<th>Name</th>
+<th>Math</th>
+<th>Science</th>
+<th>English</th>
+<th>Social</th>
+<th>Computer</th>
+<th>Total</th>
+<th>Grade</th>
+<th>Edit</th>
+<th>Delete</th>
+<th>Report</th>
+</tr>
+
+</thead>
+
+<tbody id="tableBody"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+/* Default Students */
+
+let defaultStudents = [
+
+{roll:101,name:"Rahul",parent:"Suresh",phone:"9876543210",m1:85,m2:90,m3:88,m4:80,m5:92},
+{roll:102,name:"Sneha",parent:"Mahesh",phone:"9876543211",m1:78,m2:82,m3:75,m4:79,m5:80},
+{roll:103,name:"Arjun",parent:"Ramesh",phone:"9876543212",m1:92,m2:88,m3:90,m4:85,m5:91},
+{roll:104,name:"Priya",parent:"Kumar",phone:"9876543213",m1:70,m2:72,m3:74,m4:69,m5:73},
+{roll:105,name:"Kiran",parent:"Ravi",phone:"9876543214",m1:88,m2:85,m3:82,m4:84,m5:86},
+{roll:106,name:"Anjali",parent:"Srinivas",phone:"9876543215",m1:91,m2:89,m3:87,m4:90,m5:88},
+{roll:107,name:"Vijay",parent:"Prakash",phone:"9876543216",m1:65,m2:68,m3:70,m4:66,m5:69},
+{roll:108,name:"Pooja",parent:"Naresh",phone:"9876543217",m1:82,m2:80,m3:79,m4:83,m5:81},
+{roll:109,name:"Rohit",parent:"Sanjay",phone:"9876543218",m1:75,m2:77,m3:74,m4:76,m5:78},
+{roll:110,name:"Meena",parent:"Raju",phone:"9876543219",m1:89,m2:91,m3:90,m4:88,m5:92},
+
+{roll:111,name:"Amit",parent:"Sunil",phone:"9876543220",m1:60,m2:65,m3:63,m4:62,m5:64},
+{roll:112,name:"Divya",parent:"Rajesh",phone:"9876543221",m1:87,m2:86,m3:85,m4:84,m5:88},
+{roll:113,name:"Suresh",parent:"Mohan",phone:"9876543222",m1:72,m2:70,m3:74,m4:73,m5:71},
+{roll:114,name:"Lakshmi",parent:"Krishna",phone:"9876543223",m1:93,m2:95,m3:94,m4:92,m5:96},
+{roll:115,name:"Nikhil",parent:"Reddy",phone:"9876543224",m1:68,m2:66,m3:70,m4:69,m5:67},
+{roll:116,name:"Swathi",parent:"Anand",phone:"9876543225",m1:81,m2:83,m3:82,m4:80,m5:84},
+{roll:117,name:"Manoj",parent:"Karthik",phone:"9876543226",m1:74,m2:72,m3:76,m4:75,m5:73},
+{roll:118,name:"Deepa",parent:"Venkat",phone:"9876543227",m1:86,m2:88,m3:87,m4:85,m5:89},
+{roll:119,name:"Rakesh",parent:"Shiva",phone:"9876543228",m1:69,m2:71,m3:68,m4:70,m5:72},
+{roll:120,name:"Neha",parent:"Ajay",phone:"9876543229",m1:90,m2:92,m3:91,m4:89,m5:93}
+
+];
+let students = JSON.parse(localStorage.getItem("students"));
+
+if(!students){
+students = defaultStudents.map(s=>{
+let total=s.m1+s.m2+s.m3+s.m4+s.m5;
+let avg=total/5;
+return {...s,total,grade:getGrade(avg)};
+});
+saveData();
+}
+
+function saveData(){
+localStorage.setItem("students",JSON.stringify(students));
+}
+
+function getGrade(avg){
+
+if(avg>=90) return "A+";
+if(avg>=75) return "A";
+if(avg>=60) return "B";
+if(avg>=50) return "C";
+return "F";
+
+}
+
+function addStudent(){
+
+let roll=document.getElementById("roll").value;
+let name=document.getElementById("name").value;
+let parent=document.getElementById("parent").value;
+let phone=document.getElementById("phone").value;
+
+let m1=Number(document.getElementById("m1").value);
+let m2=Number(document.getElementById("m2").value);
+let m3=Number(document.getElementById("m3").value);
+let m4=Number(document.getElementById("m4").value);
+let m5=Number(document.getElementById("m5").value);
+
+let total=m1+m2+m3+m4+m5;
+let avg=total/5;
+
+students.push({
+roll,name,parent,phone,m1,m2,m3,m4,m5,total,grade:getGrade(avg)
+});
+
+saveData();
+display(students);
+
+}
+
+function display(data){
+
+let table=document.getElementById("tableBody");
+table.innerHTML="";
+
+data.forEach((s,i)=>{
+
+table.innerHTML+=`
+<tr>
+<td>${s.roll}</td>
+<td class="nameLink" onclick="showDetails(${i})">${s.name}</td>
+<td>${s.m1}</td>
+<td>${s.m2}</td>
+<td>${s.m3}</td>
+<td>${s.m4}</td>
+<td>${s.m5}</td>
+<td>${s.total}</td>
+<td>${s.grade}</td>
+<td><button onclick="editStudent(${i})">Edit</button></td>
+<td><button onclick="deleteStudent(${i})">Delete</button></td>
+<td><button onclick="printReport(${i})">Print</button></td>
+</tr>
+`;
+
+});
+
+}
+
+function deleteStudent(i){
+
+students.splice(i,1);
+saveData();
+display(students);
+
+}
+
+function editStudent(i){
+
+let s=students[i];
+
+let m1=prompt("Math",s.m1);
+let m2=prompt("Science",s.m2);
+let m3=prompt("English",s.m3);
+let m4=prompt("Social",s.m4);
+let m5=prompt("Computer",s.m5);
+
+let total=Number(m1)+Number(m2)+Number(m3)+Number(m4)+Number(m5);
+let avg=total/5;
+
+students[i]={...s,m1,m2,m3,m4,m5,total,grade:getGrade(avg)};
+
+saveData();
+display(students);
+
+}
+
+function searchStudent(){
+
+let text=document.getElementById("search").value.toLowerCase();
+
+let filtered=students.filter(s=>
+s.name.toLowerCase().includes(text) ||
+s.roll.toString().includes(text)
+);
+
+display(filtered);
+
+}
+
+/* Sorting */
+
+function sortHigh(){
+students.sort((a,b)=>b.total-a.total);
+display(students);
+}
+
+function sortLow(){
+students.sort((a,b)=>a.total-b.total);
+display(students);
+}
+
+function sortRoll(){
+students.sort((a,b)=>a.roll-b.roll);
+display(students);
+}
+
+function showDetails(i){
+
+let s=students[i];
+
+alert(
+"Student Name: "+s.name+
+"\nParent Name: "+s.parent+
+"\nPhone: "+s.phone+
+"\nTotal: "+s.total+
+"\nGrade: "+s.grade
+);
+
+}
+
+function downloadPDF(){
+
+const {jsPDF}=window.jspdf;
+let doc=new jsPDF();
+
+doc.text("MRS School Marks List",20,20);
+
+let y=30;
+
+students.forEach(s=>{
+doc.text(`Roll:${s.roll} Name:${s.name} Total:${s.total} Grade:${s.grade}`,20,y);
+y+=10;
+});
+
+doc.save("MRS_Marks_List.pdf");
+
+}
+
+function printReport(i){
+
+let s=students[i];
+
+let report=`
+<h2>MRS School Report Card</h2>
+<p><b>Roll:</b> ${s.roll}</p>
+<p><b>Name:</b> ${s.name}</p>
+<p><b>Parent:</b> ${s.parent}</p>
+<p><b>Phone:</b> ${s.phone}</p>
+
+<table border="1" cellpadding="8">
+<tr><th>Subject</th><th>Marks</th></tr>
+<tr><td>Math</td><td>${s.m1}</td></tr>
+<tr><td>Science</td><td>${s.m2}</td></tr>
+<tr><td>English</td><td>${s.m3}</td></tr>
+<tr><td>Social</td><td>${s.m4}</td></tr>
+<tr><td>Computer</td><td>${s.m5}</td></tr>
+<tr><td><b>Total</b></td><td><b>${s.total}</b></td></tr>
+<tr><td><b>Grade</b></td><td><b>${s.grade}</b></td></tr>
+</table>
+`;
+
+let win=window.open("");
+win.document.write(report);
+win.print();
+
+}
+
+display(students);
+
+</script>
+
+</body>
+</html>
